@@ -264,6 +264,7 @@ function ProductDetailRoute() {
                 activeUrl={activeImage}
                 onSelect={setPickedImage}
                 labels={imageLabels}
+                video={product.video}
               />
             </div>
           </div>

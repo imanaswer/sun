@@ -18,6 +18,25 @@ const PRODUCTS_PER_COLLECTION = 250;
 const byPrice = <T extends { priceNumeric: number }>(products: T[]) =>
   [...products].sort((a, b) => a.priceNumeric - b.priceNumeric);
 
+/**
+ * Category pages with no Shopify collection of their own: clicking "3 Fold" in
+ * the nav (rather than Black or Colors under it) shows both collections.
+ */
+export const MERGED_COLLECTIONS: Record<string, { title: string; handles: string[] }> = {
+  "non-fold-umbrellas": {
+    title: "Non-Fold Umbrellas",
+    handles: ["non-fold-black-umbrellas", "non-fold-color-umbrellas"],
+  },
+  "2-fold-umbrellas": {
+    title: "2 Fold Umbrellas",
+    handles: ["2-fold-umbrella-black-catagory", "2-fold-colors-umbrella"],
+  },
+  "3-fold-umbrellas": {
+    title: "3 Fold Umbrellas",
+    handles: ["3-fold-black-umbrellas", "3-fols-colour-umbrelllas"],
+  },
+};
+
 export const Route = createFileRoute("/collections/$handle")({
   loader: async ({ params }) => {
     // "all" is the handle Shopify themes use for the whole catalog, and the
@@ -32,6 +51,19 @@ export const Route = createFileRoute("/collections/$handle")({
           description: "Every Sun Umbrella currently in stock.",
           products: byPrice(products),
         },
+      };
+    }
+
+    const merged = MERGED_COLLECTIONS[params.handle];
+    if (merged) {
+      const parts = await Promise.all(
+        merged.handles.map((h) => getShopifyCollectionByHandle(h, PRODUCTS_PER_COLLECTION)),
+      );
+      const products = parts.flatMap((c) => c?.products ?? []);
+      // A product filed under both Black and Colors is listed once.
+      const unique = products.filter((p, i) => products.findIndex((q) => q.id === p.id) === i);
+      return {
+        collection: { id: params.handle, title: merged.title, description: "", products: byPrice(unique) },
       };
     }
 

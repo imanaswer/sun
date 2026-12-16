@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CaretLeft, CaretRight, Medal, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, Medal, Play, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck } from "@phosphor-icons/react";
 import { specIcon } from "@/components/umberlla/spec-icons";
 import type { ProductSpec, ShopifyProduct, ShopifyProductDetail } from "@/lib/shopify";
 import { ProductCard } from "@/components/umberlla/collection";
@@ -64,6 +64,7 @@ export function ProductGallery({
   activeUrl,
   onSelect,
   labels = {},
+  video,
 }: {
   images: ShopifyProductDetail["images"];
   title: string;
@@ -71,10 +72,21 @@ export function ProductGallery({
   onSelect: (url: string) => void;
   /** Colour name per photo URL (no query string), shown under its thumbnail. */
   labels?: Record<string, string>;
+  /** Shown as the last slide. Kept local so the cart never gets an MP4 as its photo. */
+  video?: ShopifyProductDetail["video"];
 }) {
-  const hasThumbs = images.length > 1;
-  const index = Math.max(0, images.findIndex((img) => img.url === activeUrl));
-  const step = (delta: number) => onSelect(images[(index + delta + images.length) % images.length].url);
+  const [playing, setPlaying] = useState(false);
+  // A variant switch picks a new photo; show it rather than keep the video up.
+  useEffect(() => setPlaying(false), [activeUrl]);
+  const count = images.length + (video ? 1 : 0);
+  const hasThumbs = count > 1;
+  const index = playing ? images.length : Math.max(0, images.findIndex((img) => img.url === activeUrl));
+  const show = (i: number) => {
+    if (video && i === images.length) return setPlaying(true);
+    setPlaying(false);
+    onSelect(images[i].url);
+  };
+  const step = (delta: number) => show((index + delta + count) % count);
 
   return (
     // Desktop: cap width by viewport height so the square stage plus the
@@ -87,7 +99,20 @@ export function ProductGallery({
         className="relative aspect-square w-full overflow-hidden rounded-[28px]"
         style={{ border: "1px solid var(--u-slate)", background: "white" }}
       >
-        <img src={activeUrl} alt={title} className="h-full w-full object-contain" width={900} height={900} />
+        {playing && video ? (
+          <video
+            src={video.url}
+            poster={video.poster}
+            className="h-full w-full object-contain"
+            controls
+            autoPlay
+            muted
+            loop
+            playsInline
+          />
+        ) : (
+          <img src={activeUrl} alt={title} className="h-full w-full object-contain" width={900} height={900} />
+        )}
         {hasThumbs && (
           <>
             <GalleryArrow side="left" onClick={() => step(-1)} />
@@ -98,14 +123,14 @@ export function ProductGallery({
 
       {hasThumbs && (
         <div className="flex gap-2.5 overflow-x-auto pb-1">
-          {images.map((img) => {
-            const isActive = activeUrl === img.url;
+          {images.map((img, i) => {
+            const isActive = !playing && activeUrl === img.url;
             const label = labels[img.url.split("?")[0]];
             return (
               <div key={img.url} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => onSelect(img.url)}
+                onClick={() => show(i)}
                 aria-label={`View image: ${img.altText}`}
                 aria-current={isActive}
                 className="h-[68px] w-[68px] shrink-0 cursor-pointer overflow-hidden rounded-xl transition-all"
@@ -128,6 +153,30 @@ export function ProductGallery({
               </div>
             );
           })}
+          {video && (
+            <div className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => show(images.length)}
+                aria-label="Play product video"
+                aria-current={playing}
+                className="relative flex h-[68px] w-[68px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl transition-all"
+                style={{
+                  background: "white",
+                  border: `2px solid ${playing ? "var(--u-yellow)" : "var(--u-slate)"}`,
+                  opacity: playing ? 1 : 0.6,
+                }}
+              >
+                {video.poster && <img src={video.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white">
+                  <Play size={14} weight="fill" />
+                </span>
+              </button>
+              <span className="w-full text-center text-[11px] leading-tight" style={{ color: playing ? "var(--u-bone)" : "var(--u-muted)" }}>
+                Video
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -472,13 +521,17 @@ export function OptionSwatches({
           <div className="flex flex-wrap gap-2">
             {option.values.map((value) => {
               const isActive = selected[option.name] === value;
+              const isSoldOut = option.soldOut.includes(value);
               return (
                 <button
                   key={value}
                   type="button"
                   onClick={() => onSelect(option.name, value)}
+                  disabled={isSoldOut}
                   aria-pressed={isActive}
-                  className="u-mono cursor-pointer rounded-full px-3 py-2 text-xs transition-all md:px-4"
+                  aria-label={isSoldOut ? `${value}, out of stock` : undefined}
+                  title={isSoldOut ? "Out of stock" : undefined}
+                  className="u-mono cursor-pointer rounded-full px-3 py-2 text-xs transition-all disabled:cursor-not-allowed disabled:line-through disabled:opacity-45 md:px-4"
                   style={
                     isActive
                       ? {
@@ -487,7 +540,10 @@ export function OptionSwatches({
                           border: "1px solid var(--u-yellow)",
                           fontWeight: 600,
                         }
-                      : { border: "1px solid var(--u-slate)", color: "var(--u-bone)" }
+                      : {
+                          border: `1px ${isSoldOut ? "dashed" : "solid"} var(--u-slate)`,
+                          color: isSoldOut ? "var(--u-muted)" : "var(--u-bone)",
+                        }
                   }
                 >
                   {value}

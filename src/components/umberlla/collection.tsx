@@ -65,7 +65,7 @@ export function ProductCard({
       {/* Stage shares the card colour. Multiply turns any white photo
           background into that colour, so every upload blends into the card.
           ponytail: needs a light card; on the dark theme multiply would darken the photo. */}
-      <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden">
+      <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden">
         <img
           src={product.image}
           alt={product.imageAlt}

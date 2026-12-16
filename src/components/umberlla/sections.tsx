@@ -39,12 +39,12 @@ import { Video, Phone, MapPin, ArrowSquareOut, ShoppingBag } from "@phosphor-ico
 // www.sunumbrellas.in whose TLS certificate has expired) used to be constants
 // in this file and shipped in the SSR HTML — see tests/no-legacy-domain.test.ts.
 // Handles are Shopify's own, so they resolve identically on this site and on
-// sunumbrella.in. "3 Fold / Black" previously pointed at 2-fold-colors-umbrella;
-// it now points at 3-fold-black-umbrellas, which is the collection that exists.
+// sunumbrella.in. Top-level categories (no Black/Colors pick) use the merged
+// pages in routes/collections.$handle.tsx.
 const NAV_LINKS = [
   {
     label: "Non-Fold",
-    href: "/collections/non-fold-black-umbrellas",
+    href: "/collections/non-fold-umbrellas",
     items: [
       { label: "Black", href: "/collections/non-fold-black-umbrellas" },
       { label: "Colors", href: "/collections/non-fold-color-umbrellas" },
@@ -52,7 +52,7 @@ const NAV_LINKS = [
   },
   {
     label: "2 Fold",
-    href: "/collections/2-fold-umbrella-black-catagory",
+    href: "/collections/2-fold-umbrellas",
     items: [
       { label: "Black", href: "/collections/2-fold-umbrella-black-catagory" },
       { label: "Colors", href: "/collections/2-fold-colors-umbrella" },
@@ -60,7 +60,7 @@ const NAV_LINKS = [
   },
   {
     label: "3 Fold",
-    href: "/collections/3-fold-black-umbrellas",
+    href: "/collections/3-fold-umbrellas",
     items: [
       { label: "Black", href: "/collections/3-fold-black-umbrellas" },
       { label: "Colors", href: "/collections/3-fols-colour-umbrelllas" },

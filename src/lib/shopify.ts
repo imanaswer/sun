@@ -413,8 +413,10 @@ export interface ShopifyProductDetail {
   priceNumeric: number;
   rating?: { value: number; count: number };
   specs: ProductSpec[];
-  options: Array<{ name: string; values: string[] }>;
+  options: Array<{ name: string; values: string[]; soldOut: string[] }>;
   images: Array<{ url: string; altText: string }>;
+  /** First product video uploaded in Shopify admin, as a playable MP4. */
+  video?: { url: string; poster?: string };
   variants: Array<{
     id: string;
     title: string;
@@ -540,24 +542,21 @@ export function parseRatingValue(raw: string): number | null {
  * "% OFF". Returns empty when compareAt is missing or not above the price.
  */
 /**
- * Option values narrowed to the ones a purchasable variant actually carries.
- * Shopify lists every value the product was ever set up with; a colour whose
- * stock is gone must not appear as a choice. A group with nothing left is
- * dropped rather than rendered empty.
+ * Every option value, with the ones no purchasable variant carries listed in
+ * soldOut, so the page can show them crossed out as the original storefront does.
  */
 export function inStockOptions(
   options: Array<{ name: string; values: string[] }>,
   variants: Array<{ availableForSale: boolean; selectedOptions: Array<{ name: string; value: string }> }>
-): Array<{ name: string; values: string[] }> {
+): Array<{ name: string; values: string[]; soldOut: string[] }> {
   const live = variants.filter((v) => v.availableForSale);
-  return options
-    .map((o) => ({
-      name: o.name,
-      values: o.values.filter((value) =>
-        live.some((v) => v.selectedOptions.some((so) => so.name === o.name && so.value === value))
-      ),
-    }))
-    .filter((o) => o.values.length > 0);
+  return options.map((o) => ({
+    name: o.name,
+    values: o.values,
+    soldOut: o.values.filter(
+      (value) => !live.some((v) => v.selectedOptions.some((so) => so.name === o.name && so.value === value))
+    ),
+  }));
 }
 
 /**
@@ -575,7 +574,7 @@ export function imageVariantLabels(
     const key = v.image.split("?")[0];
     byImage.set(key, [...(byImage.get(key) ?? []), v.title]);
   }
-  const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "").replace(/([a-z])\1+/g, "$1");
   const labels: Record<string, string> = {};
   for (const [url, titles] of byImage) {
     const file = squash(url.split("/").pop() ?? "");
@@ -595,15 +594,18 @@ export function colourOptionName(options: Array<{ name: string }>): string | und
  * colour named wins, so "Royal Blue umbrella" is Royal Blue, not Blue.
  */
 export function imageColour(altText: string, colours: string[]): string | undefined {
-  const alt = ` ${altText.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
-  const named = colours.filter((c) => alt.includes(` ${c.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `));
+  // Doubled letters collapse, so the alt text "Mumbai Ki Baarish" (or "Barrish")
+  // still matches the colour "Mumbai Ki Barish".
+  const words = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/([a-z])\1+/g, "$1").trim();
+  const alt = ` ${words(altText)} `;
+  const named = colours.filter((c) => alt.includes(` ${words(c)} `));
   return named.sort((a, b) => b.length - a.length)[0];
 }
 
 /**
  * Photos for the selected colour: those whose alt text names it, with the
- * variant's own photo first. A colour with no tagged photos gets every photo,
- * so no colour ever shows an empty gallery. Alt text equal to the product
+ * variant's own photo first. A colour with no tagged photos gets its own photo
+ * plus the untagged ones, and every photo only if that leaves nothing. Alt text equal to the product
  * title is ignored, since that is the fallback for photos with no alt text.
  */
 export function galleryForColour(
@@ -615,10 +617,14 @@ export function galleryForColour(
 ): Array<{ url: string; altText: string }> {
   if (!selected) return images;
   const base = (url: string) => url.split("?")[0];
-  const tagged = images.filter((img) => img.altText !== productTitle && imageColour(img.altText, colours) === selected);
-  if (tagged.length === 0) return images;
+  const colourOf = (img: { altText: string }) =>
+    img.altText === productTitle ? undefined : imageColour(img.altText, colours);
+  let tagged = images.filter((img) => colourOf(img) === selected);
+  // No photos of its own: show the untagged ones, never another colour's.
+  if (tagged.length === 0) tagged = images.filter((img) => colourOf(img) === undefined);
   const lead = variantImage ? images.find((img) => base(img.url) === base(variantImage)) : undefined;
-  return lead ? [lead, ...tagged.filter((img) => base(img.url) !== base(lead.url))] : tagged;
+  const gallery = lead ? [lead, ...tagged.filter((img) => base(img.url) !== base(lead.url))] : tagged;
+  return gallery.length > 0 ? gallery : images;
 }
 
 export function computeDiscount(
@@ -678,6 +684,22 @@ const PRODUCT_BY_HANDLE_QUERY = `
           }
         }
       }
+      media(first: 20) {
+        edges {
+          node {
+            ... on Video {
+              sources {
+                url
+                mimeType
+                height
+              }
+              previewImage {
+                url
+              }
+            }
+          }
+        }
+      }
       variants(first: 20) {
         edges {
           node {
@@ -723,6 +745,14 @@ export async function getShopifyProductByHandle(handle: string): Promise<Shopify
       priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
       compareAtPriceRange?: { minVariantPrice: { amount: string; currencyCode: string } };
       images: { edges: Array<{ node: { url: string; altText: string | null } }> };
+      media?: {
+        edges: Array<{
+          node: {
+            sources?: Array<{ url: string; mimeType: string; height: number }>;
+            previewImage?: { url: string } | null;
+          };
+        }>;
+      };
       variants: {
         edges: Array<{
           node: {
@@ -814,8 +844,29 @@ export async function getShopifyProductByHandle(handle: string): Promise<Shopify
       variants
     ),
     images,
+    video: pickVideo(node.media?.edges.map((e) => e.node) ?? []),
     variants,
   };
+}
+
+/**
+ * Highest-quality MP4 of the first video. Shopify answers with the shop's own
+ * domain (…/cdn/shop/videos/…); the same file is on cdn.shopify.com/videos/,
+ * which keeps the old storefront domain out of the page.
+ */
+export function pickVideo(
+  media: Array<{ sources?: Array<{ url: string; mimeType: string; height: number }>; previewImage?: { url: string } | null }>
+): ShopifyProductDetail["video"] {
+  for (const m of media) {
+    const mp4 = (m.sources ?? []).filter((s) => s.mimeType === "video/mp4").sort((a, b) => b.height - a.height)[0];
+    if (mp4) {
+      return {
+        url: mp4.url.replace(/^https?:\/\/[^/]+\/cdn\/shop\/videos\//, "https://cdn.shopify.com/videos/"),
+        poster: m.previewImage?.url,
+      };
+    }
+  }
+  return undefined;
 }
 
 /**

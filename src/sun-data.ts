@@ -34,7 +34,7 @@ export const COLLECTIONS: Collection[] = [
     blurb:
       "The full-length stick that lives by the door. Rose-wood finish, UV-protective, windproof.",
     image: "/assets/sun/prod-walkingstick.png",
-    href: "/collections/non-fold-black-umbrellas",
+    href: "/collections/non-fold-umbrellas",
   },
   {
     name: "2-Fold",
@@ -42,7 +42,7 @@ export const COLLECTIONS: Collection[] = [
     blurb:
       "Auto-open compact that still spans wide — the everyday monsoon carry for the bag.",
     image: "/assets/sun/blue-droplet.jpg",
-    href: "/collections/2-fold-umbrella-black-catagory",
+    href: "/collections/2-fold-umbrellas",
   },
   {
     name: "3-Fold",
@@ -50,7 +50,7 @@ export const COLLECTIONS: Collection[] = [
     blurb:
       "Folds to a paperback. Auto open-and-close, double-rib storm frames that spring back.",
     image: "/assets/sun/prod-reporter-silver.png",
-    href: "/collections/3-fold-black-umbrellas",
+    href: "/collections/3-fold-umbrellas",
   },
   {
     name: "Kids",

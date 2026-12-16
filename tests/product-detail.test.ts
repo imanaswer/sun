@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { colourOptionName, computeDiscount, formatDimension, galleryForColour, imageColour, imageVariantLabels, inStockOptions, parseRatingValue } from "../src/lib/shopify";
+import { colourOptionName, computeDiscount, formatDimension, galleryForColour, imageColour, imageVariantLabels, inStockOptions, parseRatingValue, pickVideo } from "../src/lib/shopify";
 
 // The product page renders these three straight into the buy panel, so a bad
 // parse shows a wrong price or a wrong spec on a live storefront.
@@ -68,14 +68,16 @@ describe("inStockOptions", () => {
     selectedOptions: [{ name: "Color", value }],
   });
 
-  test("keeps only the values that some purchasable variant carries", () => {
+  test("keeps every value and lists the ones no purchasable variant carries as sold out", () => {
     const variants = [variant("Blue", false), variant("Maroon", true), variant("Green", true)];
-    expect(inStockOptions(options, variants)).toEqual([{ name: "Color", values: ["Maroon", "Green"] }]);
+    expect(inStockOptions(options, variants)).toEqual([
+      { name: "Color", values: ["Blue", "Maroon", "Green"], soldOut: ["Blue"] },
+    ]);
   });
 
-  test("drops an option group entirely when every value is sold out", () => {
+  test("marks every value sold out when nothing is purchasable", () => {
     const variants = [variant("Blue", false), variant("Maroon", false)];
-    expect(inStockOptions(options, variants)).toEqual([]);
+    expect(inStockOptions(options, variants)[0].soldOut).toEqual(["Blue", "Maroon", "Green"]);
   });
 });
 
@@ -129,12 +131,42 @@ describe("colour galleries", () => {
     ]);
   });
 
-  test("falls back to every photo when the colour has none tagged", () => {
-    expect(galleryForColour(images, [...colours, "Green"], "Green", undefined, "Umbrella")).toEqual(images);
+  test("a colour with none tagged gets the untagged photos, never another colour's", () => {
+    expect(galleryForColour(images, [...colours, "Green"], "Green", undefined, "Umbrella").map((i) => i.url)).toEqual([
+      "main.jpg",
+    ]);
+  });
+
+  test("falls back to every photo only when all are tagged with other colours", () => {
+    const tagged = images.slice(1);
+    expect(galleryForColour(tagged, [...colours, "Green"], "Green", undefined, "Umbrella")).toEqual(tagged);
+  });
+
+  test("matches spelling variants with doubled letters", () => {
+    const swag = ["Mumbai Ki Barish", "Monsoon Fever"];
+    expect(imageColour("Mumbai Ki Baarish", swag)).toBe("Mumbai Ki Barish");
+    expect(imageColour("Mumbai Ki Barrish", swag)).toBe("Mumbai Ki Barish");
+    expect(imageColour("Monsoon Fever ", swag)).toBe("Monsoon Fever");
   });
 
   test("ignores alt text that is just the product title", () => {
     const titled = [img("a.jpg", "Red Umbrella"), img("b.jpg", "Red Umbrella")];
     expect(galleryForColour(titled, colours, "Blue", undefined, "Red Umbrella")).toEqual(titled);
   });
+});
+
+test("pickVideo takes the sharpest MP4 and serves it from cdn.shopify.com", () => {
+  const video = pickVideo([
+    {},
+    {
+      sources: [
+        { url: "https://sunumbrella.in/cdn/shop/videos/c/vp/a/a.m3u8", mimeType: "application/x-mpegURL", height: 1080 },
+        { url: "https://sunumbrella.in/cdn/shop/videos/c/vp/a/a.SD-480p.mp4", mimeType: "video/mp4", height: 480 },
+        { url: "https://sunumbrella.in/cdn/shop/videos/c/vp/a/a.HD-720p.mp4", mimeType: "video/mp4", height: 720 },
+      ],
+      previewImage: { url: "https://cdn.shopify.com/p.jpg" },
+    },
+  ]);
+  expect(video).toEqual({ url: "https://cdn.shopify.com/videos/c/vp/a/a.HD-720p.mp4", poster: "https://cdn.shopify.com/p.jpg" });
+  expect(pickVideo([])).toBeUndefined();
 });
