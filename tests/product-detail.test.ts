@@ -142,6 +142,14 @@ describe("colour galleries", () => {
     expect(galleryForColour(tagged, [...colours, "Green"], "Green", undefined, "Umbrella")).toEqual(tagged);
   });
 
+  test("groups by the variant photo's alt text when alt text names no colour", () => {
+    const denim = [img("d3-1.jpg", "Denim 3"), img("d4-1.jpg", "Denim 4"), img("d4-2.jpg", "Denim 4\n"), img("d2-1.jpg", "Denim 2")];
+    expect(galleryForColour(denim, ["Print 2", "Print 4"], "Print 4", "d4-2.jpg?v=1", "Denim").map((i) => i.url)).toEqual([
+      "d4-2.jpg",
+      "d4-1.jpg",
+    ]);
+  });
+
   test("matches spelling variants with doubled letters", () => {
     const swag = ["Mumbai Ki Barish", "Monsoon Fever"];
     expect(imageColour("Mumbai Ki Baarish", swag)).toBe("Mumbai Ki Barish");

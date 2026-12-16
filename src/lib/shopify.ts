@@ -619,10 +619,14 @@ export function galleryForColour(
   const base = (url: string) => url.split("?")[0];
   const colourOf = (img: { altText: string }) =>
     img.altText === productTitle ? undefined : imageColour(img.altText, colours);
-  let tagged = images.filter((img) => colourOf(img) === selected);
-  // No photos of its own: show the untagged ones, never another colour's.
-  if (tagged.length === 0) tagged = images.filter((img) => colourOf(img) === undefined);
   const lead = variantImage ? images.find((img) => base(img.url) === base(variantImage)) : undefined;
+  let tagged = images.filter((img) => colourOf(img) === selected);
+  // Alt text that names no colour ("Denim 4" for the option "Print 4"): the
+  // photos sharing the variant photo's alt text are that colour's set.
+  const leadAlt = lead && lead.altText !== productTitle ? lead.altText.trim().toLowerCase() : undefined;
+  if (tagged.length === 0 && leadAlt) tagged = images.filter((img) => img.altText.trim().toLowerCase() === leadAlt);
+  // Still nothing: show the untagged ones, never another colour's.
+  if (tagged.length === 0) tagged = images.filter((img) => colourOf(img) === undefined);
   const gallery = lead ? [lead, ...tagged.filter((img) => base(img.url) !== base(lead.url))] : tagged;
   return gallery.length > 0 ? gallery : images;
 }
