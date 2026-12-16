@@ -234,7 +234,7 @@ function ProductDetailRoute() {
         className="u-mono flex cursor-pointer items-center justify-center gap-2 rounded-full py-4 text-xs font-bold uppercase tracking-widest transition-all hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         style={{ backgroundColor: "var(--u-yellow)", color: "var(--u-ink)" }}
       >
-        {isInstantBuying ? "Processing…" : "Buy It Now"}
+        {isSoldOut ? "Out of Stock" : isInstantBuying ? "Processing…" : "Buy It Now"}
       </button>
     </div>
   );

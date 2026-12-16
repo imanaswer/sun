@@ -527,11 +527,10 @@ export function OptionSwatches({
                   key={value}
                   type="button"
                   onClick={() => onSelect(option.name, value)}
-                  disabled={isSoldOut}
                   aria-pressed={isActive}
                   aria-label={isSoldOut ? `${value}, out of stock` : undefined}
                   title={isSoldOut ? "Out of stock" : undefined}
-                  className="u-mono cursor-pointer rounded-full px-3 py-2 text-xs transition-all disabled:cursor-not-allowed disabled:line-through disabled:opacity-45 md:px-4"
+                  className={`u-mono cursor-pointer rounded-full px-3 py-2 text-xs transition-all md:px-4 ${isSoldOut ? "line-through" : ""} ${isSoldOut && !isActive ? "opacity-60" : ""}`}
                   style={
                     isActive
                       ? {
