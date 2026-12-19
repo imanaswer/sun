@@ -244,7 +244,7 @@ function ProductDetailRoute() {
       <StructuredData json={productJsonLd(product)} />
       <SiteNav />
 
-      <main className="mx-auto max-w-[1200px] px-5 py-24 md:px-8 md:py-32">
+      <main className="mx-auto max-w-[1400px] px-5 py-24 md:px-8 md:py-32">
         <Link
           to="/"
           className="u-mono mb-10 inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] transition-opacity hover:opacity-70"

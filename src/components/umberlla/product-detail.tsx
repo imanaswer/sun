@@ -89,14 +89,14 @@ export function ProductGallery({
   const step = (delta: number) => show((index + delta + count) % count);
 
   return (
-    // Desktop: cap width by viewport height so the square stage plus the
-    // thumbnail row fit under the sticky top offset on a laptop screen.
-    <div className="mx-auto flex w-full flex-col gap-4 lg:max-w-[min(100%,calc(100svh-15rem))]">
-      {/* Square white stage, as on the original storefront. Contain, not
+    // Desktop: the stage takes the full column width (most shots are landscape)
+    // and caps its height so it plus the thumbnail row fit on a laptop screen.
+    <div className="flex w-full flex-col gap-4">
+      {/* White stage, square on phones. Contain, not
           cover: cover cropped the canopy tips off the landscape shots. The
           shots are on white, so the stage reads as one picture edge to edge. */}
       <div
-        className="relative aspect-square w-full overflow-hidden rounded-[28px]"
+        className="relative aspect-square w-full overflow-hidden rounded-[28px] lg:aspect-[4/3] lg:max-h-[calc(100svh-15rem)]"
         style={{ border: "1px solid var(--u-slate)", background: "white" }}
       >
         {playing && video ? (
