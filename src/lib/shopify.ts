@@ -621,10 +621,12 @@ export function galleryForColour(
     img.altText === productTitle ? undefined : imageColour(img.altText, colours);
   const lead = variantImage ? images.find((img) => base(img.url) === base(variantImage)) : undefined;
   let tagged = images.filter((img) => colourOf(img) === selected);
-  // Alt text that names no colour ("Denim 4" for the option "Print 4"): the
-  // photos sharing the variant photo's alt text are that colour's set.
-  const leadAlt = lead && lead.altText !== productTitle ? lead.altText.trim().toLowerCase() : undefined;
-  if (tagged.length === 0 && leadAlt) tagged = images.filter((img) => img.altText.trim().toLowerCase() === leadAlt);
+  // Alt text that names no colour ("Denim 4" for the option "Print 4", or
+  // numbered shots "Floret 2.1", "Floret 2.2"): photos sharing the variant
+  // photo's alt text, less any ".N" shot number, are that colour's set.
+  const stem = (alt: string) => alt.trim().toLowerCase().replace(/\.\d+$/, "");
+  const leadAlt = lead && lead.altText !== productTitle ? stem(lead.altText) : undefined;
+  if (tagged.length === 0 && leadAlt) tagged = images.filter((img) => stem(img.altText) === leadAlt);
   // Still nothing: show the untagged ones, never another colour's.
   if (tagged.length === 0) tagged = images.filter((img) => colourOf(img) === undefined);
   const gallery = lead ? [lead, ...tagged.filter((img) => base(img.url) !== base(lead.url))] : tagged;

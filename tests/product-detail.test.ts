@@ -150,6 +150,12 @@ describe("colour galleries", () => {
     ]);
   });
 
+  test("groups numbered shots (Floret 2.1, 2.2) under the variant photo's print", () => {
+    const floret = [img("f1.jpg", "Floret 1"), img("f1b.jpg", "Floret 1.2"), img("f2a.jpg", "Floret 2.1"), img("f2b.jpg", "Floret 2.2\n"), img("f10.jpg", "Floret 10.1")];
+    expect(galleryForColour(floret, ["Print 1", "Print 2"], "Print 2", "f2a.jpg?v=1", "Floret").map((i) => i.url)).toEqual(["f2a.jpg", "f2b.jpg"]);
+    expect(galleryForColour(floret, ["Print 1", "Print 2"], "Print 1", "f1.jpg", "Floret").map((i) => i.url)).toEqual(["f1.jpg", "f1b.jpg"]);
+  });
+
   test("matches spelling variants with doubled letters", () => {
     const swag = ["Mumbai Ki Barish", "Monsoon Fever"];
     expect(imageColour("Mumbai Ki Baarish", swag)).toBe("Mumbai Ki Barish");
